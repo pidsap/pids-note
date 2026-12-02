@@ -339,7 +339,14 @@ try {
   assert.equal(entries.find(p=>p.id===photo).canDelete,true)
   assert.equal(entries.find(p=>p.id===photo).authorName,(await request('members?id='+staff.id,staff))[0].name)
   await request('deletePhoto', stranger, { id: photo }, 404)
-  await request('deletePhoto', staff, { id: photo })
+  const ownBatchPhoto = await request('upload', applicant, {album, image})
+  const batch = {album, ids:[ownBatchPhoto.id, photo]}
+  await request('deleteAlbumPhotos', applicant, batch, 404)
+  assert.equal((await request('album?id='+album, staff)).filter(p => batch.ids.includes(p.id)).length, 2)
+  await request('deleteAlbumPhotos', staff, {album, ids:[photo, visiblePortrait.id]}, 404)
+  await request('deleteAlbumPhotos', staff, {album, ids:[]}, 400)
+  await request('deleteAlbumPhotos', staff, batch)
+  await request('deleteAlbumPhotos', staff, batch)
   await request('photo/' + photo, applicant, undefined, 404)
   await transaction((db) =>
     db.query('insert into photos(owner,album,bytes) select $1,$2,1 from generate_series(1,38)', [
