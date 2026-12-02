@@ -35,7 +35,7 @@ function ParticipationButton({ event }: { event: CommunityEvent }) {
   </button>
 }
 
-export default function EventsPage() {
+export default function EventsPage({ management = false }: { management?: boolean }) {
   const { state, currentUser, session, submitEvent, error, clearError } = useAppStore()
   const [params] = useSearchParams()
   const family = params.get('category') === 'family'
@@ -67,22 +67,23 @@ export default function EventsPage() {
   }
 
   return (
-    <div className="page">
-      <PageHeader eyebrow="COMMUNITY NEWS" title={family ? '경조사' : '원우 소식'} actions={<button className="primary-button" onClick={() => { clearError(); setOpen(true) }}><Plus />소식 올리기</button>} />
+    <div className={management ? 'admin-events' : 'page'}>
+      <PageHeader eyebrow={management ? undefined : "COMMUNITY NEWS"} title={management ? '행사·경조사' : family ? '경조사' : '원우 소식'} actions={<button className="primary-button" onClick={() => { clearError(); setOpen(true) }}><Plus />소식 올리기</button>} />
       <div className="toolbar card event-toolbar"><div className="filter-tabs">{tabs.map((item) => <button key={item} aria-pressed={tab === item} onClick={() => setTab(item)} className={tab === item ? 'active' : ''}>{item}</button>)}</div><label className="search-field"><Search /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="행사 검색" aria-label="행사 검색" /></label></div>
-      <div className="events-grid">{filtered.map((event) => <article key={event.id} className="event-card card"><header><span className={`event-category event-${event.category}`}>{event.category}</span><StatusBadge status={event.status} /></header><Link to={`/app/events/${event.id}`} className="event-title-link"><h2>{event.title}</h2><ChevronRight /></Link><p className="event-host">주최 · {event.host}</p><div className="event-card-meta"><span><Clock3 /><time dateTime={event.date + 'T' + event.time + ':00+09:00'}>{eventDateTime(event.date,event.time)}</time></span><span><MapPin />{event.place}</span></div><p className="event-description">{event.description.length > 100 ? event.description.slice(0, 100) + '…' : event.description}</p><footer><span><Users />{event.attendees}{event.capacity ? ` / ${event.capacity}명` : '명'}</span>{event.status === 'published' && <ParticipationButton event={event} />}</footer></article>)}</div>
+      <div className="events-grid">{filtered.map((event) => <article key={event.id} className="event-card card"><header><span className={`event-category event-${event.category}`}>{event.category}</span><StatusBadge status={event.status} /></header><Link to={management ? '?' + new URLSearchParams([...params, ['event', event.id]]) : `/app/events/${event.id}`} className="event-title-link"><h2>{event.title}</h2><ChevronRight /></Link><p className="event-host">주최 · {event.host}</p><div className="event-card-meta"><span><Clock3 /><time dateTime={event.date + 'T' + event.time + ':00+09:00'}>{eventDateTime(event.date,event.time)}</time></span><span><MapPin />{event.place}</span></div><p className="event-description">{event.description.length > 100 ? event.description.slice(0, 100) + '…' : event.description}</p><footer><span><Users />{event.attendees}{event.capacity ? ` / ${event.capacity}명` : '명'}</span>{event.status === 'published' && <ParticipationButton event={event} />}</footer></article>)}</div>
       {filtered.length === 0 && <div className="card empty-events"><CalendarPlus /><h2>표시할 행사가 없습니다</h2><p>새로운 행사를 등록해 원우들에게 알려보세요.</p></div>}
       {open && <Modal title="원우 소식 등록" onClose={() => { if (!saving) setOpen(false) }} wide><form className="form-grid" onSubmit={handleSubmit}>{error && <p className="span-2" role="alert">{error}</p>}<label className="span-2">제목<input required name="title" maxLength={160} placeholder="행사나 경조사 제목" /></label><label>주최자·작성자<input required name="host" maxLength={100} defaultValue={currentUser?.name} /></label><label>소식 유형<select name="category" defaultValue={family ? '경조사' : '네트워킹'}><option>네트워킹</option><option>세미나</option><option>문화</option><option>경조사</option></select></label><label>날짜<input required name="date" type="date" /></label><label>시간<input required name="time" type="time" /></label><label className="span-2">장소<input required name="place" maxLength={200} placeholder="장소" /></label><label>정원<input name="capacity" type="number" min="1" max="10000" placeholder="선택" /></label>{session?.role === 'super_admin' ? <AudienceSelect /> : <label>공개 대상<select name="target">{currentUser?.cohort && <option>현재 기수</option>}<option>전체 원우</option></select></label>}<label className="span-2">외부 링크<input name="externalUrl" type="url" pattern="https://.+" title="https://로 시작하는 주소를 입력해 주세요." maxLength={500} placeholder="https:// (선택)" /></label><label className="span-2">내용<textarea required name="description" maxLength={4000} rows={5} /></label><div className="form-actions span-2"><button type="button" className="subtle-button" disabled={saving} onClick={() => setOpen(false)}>취소</button><button className="primary-button" type="submit" disabled={saving}>{saving ? '게시 중…' : '게시'}</button></div></form></Modal>}
     </div>
   )
 }
 
-export function EventDetailPage() {
-  const { eventId } = useParams()
+export function EventDetailPage({ managedId, onBack }: { managedId?: string; onBack?: () => void }) {
+  const route = useParams()
+  const eventId = managedId ?? route.eventId
   const navigate = useNavigate()
   const { state, currentUser, reviewEventParticipation } = useAppStore()
   const event = state.events.find((item) => item.id === eventId)
-  if (!event) return <div className="page"><EmptyState icon={CalendarDays} title="행사를 찾을 수 없습니다" description="종료되었거나 접근할 수 없는 행사입니다." /></div>
+  if (!event) return <div className="page">{onBack && <button className="back-button" onClick={onBack}><ArrowLeft />행사 목록</button>}<EmptyState icon={CalendarDays} title="행사를 찾을 수 없습니다" description="종료되었거나 접근할 수 없는 행사입니다." /></div>
   const isCreator = event.createdBy === currentUser?.id
   const participationRequests = state.eventParticipationRequests
     .filter((item) => item.eventId === event.id && item.status !== 'cancelled')
@@ -100,7 +101,7 @@ export function EventDetailPage() {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${event.title}.ics`; document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url)
   }
   return <div className="page detail-page event-detail-page">
-    <button className="back-button" onClick={() => navigate('/app/events')}><ArrowLeft />원우 행사</button>
+    <button className="back-button" onClick={onBack ?? (() => navigate('/app/events'))}><ArrowLeft />{managedId ? '행사 목록' : '원우 행사'}</button>
     <article className="card event-detail-card">
       <header><div><span className={`event-category event-${event.category}`}>{event.category}</span><StatusBadge status={event.status} /></div><h1>{event.title}</h1><p>주최 · {event.host} · {event.target ?? '대상 원우'}</p></header>
       <div className="event-detail-date"><span><CalendarDays /></span><div><strong>{eventDateTime(event.date,event.time)}</strong><p>{event.place}</p></div></div>

@@ -53,9 +53,9 @@ const screens: Screen[] = [
     await p.locator('input[type=file]').setInputFiles({ name: token + '.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('preview') })
   } },
   { route: '/admin', state: '공지 수정', open: p => p.getByRole('button', { name: '수정' }).first().click() },
-  { route: '/admin', state: '수업 관리', open: p => p.getByRole('tab', {name:'수업',exact:true}).click() },
+  { route: '/admin', state: '수업 관리', open: p => p.getByRole('tab', {name:'수업·일정 관리',exact:true}).click() },
   { route: '/admin', state: '앨범 삭제 확인', open: async p => {
-    await p.getByRole('tab',{name:'앨범',exact:true}).click()
+    await p.getByRole('tab',{name:'사진앨범 관리',exact:true}).click()
     await p.getByRole('button',{name:'삭제',exact:true}).first().click()
   } },
   { route: '/admin', state: '회원', open: memberTab },

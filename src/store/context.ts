@@ -78,7 +78,7 @@ export interface AppStoreValue {
   updateSettings: (settings: Partial<AppSettings>) => Promise<void>
   downloadFile: (fileId: string, filename: string) => Promise<void>
   deleteContent: (kind: 'notice' | 'class' | 'album', id: string) => Promise<boolean>
-  deleteAlbumPhoto: (id: string) => Promise<boolean>
+  deleteAlbumPhotos: (album: string, ids: string[]) => Promise<boolean>
   uploadPhotos: (
     albumId: string,
     files: File[],

@@ -65,8 +65,10 @@ export function ServerProvider({ children }: { children: ReactNode }) {
     if (path === '/admin') {
       const params = new URLSearchParams(locationToLoad.search)
       const tab = params.get('tab') || 'notices'
-      path = '/admin/' + (['notices','classes','albums','members'].includes(tab) ? tab : 'notices') + '/' +
+      path = '/admin/' + (['notices','classes','albums','events','members'].includes(tab) ? tab : 'notices') + '/' +
         (/^[1-9]\d{0,5}$/.test(params.get('page') || '') ? params.get('page') : '1')
+      const eventId = params.get('event')
+      if (tab === 'events' && eventId && /^[a-f0-9-]{36}$/.test(eventId)) path += '/' + eventId
     }
     inFlightView.current?.abort()
     const request = new AbortController()
@@ -250,7 +252,7 @@ export function ServerProvider({ children }: { children: ReactNode }) {
       }
     },
     deleteContent: (kind, id) => run('deleteContent', { kind, id }),
-    deleteAlbumPhoto: (id) => run('deletePhoto', { id }),
+    deleteAlbumPhotos: (album, ids) => run('deleteAlbumPhotos', { album, ids }),
     uploadPhotos: async (album, files, progress) => {
       let uploaded = 0
       const failed: { file: File; reason: string }[] = []

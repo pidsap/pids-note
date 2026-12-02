@@ -59,6 +59,21 @@ export async function deletePhoto(db, u, id) {
     ])
   return {}
 }
+export async function deleteAlbumPhotos(db, user, album, ids) {
+  authorized(user)
+  const validId = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+  requireValue(validId(album) && Array.isArray(ids) && ids.length > 0 && ids.length <= 80 && ids.every(validId))
+  await albumAccess(db, user, album)
+  const uniqueIds = [...new Set(ids.map(id => id.toLowerCase()))]
+  // Missing photos have already been removed. Repeating a successful request is safe.
+  const {rows} = await db.query(
+    'select id, owner, album from photos where id=any($1::uuid[]) and ready order by id for update', [uniqueIds],
+  )
+  requireValue(rows.every(row => row.album === album.toLowerCase() && (row.owner === user.id || user.role === 'super_admin')), 404)
+  if (rows.length) await db.query('update photos set ready=false where id=any($1::uuid[])', [rows.map(row => row.id)])
+  return {}
+}
+
 export async function cleanReservations() {
   const { rows } = await transaction((db) =>
     db.query("select id,preview_bytes from photos where not ready and created_at<now()-interval '1 hour' limit 12"),

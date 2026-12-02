@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAppStore } from '../store/context'
 import type { Album, ClassSession } from '../types'
+import { AlbumPhotoManager } from './AlbumPhotoManager'
 import { AudienceSelect } from './AudienceSelect'
 import { Paperclip, Pencil, Plus } from 'lucide-react'
 import { Modal } from './UI'
@@ -10,6 +11,7 @@ type EditorProps = ({kind: 'album'; existing?: Album} | {kind: 'class'; existing
 export function ContentEditor({ kind, existing, onSaved, rowAction = false }: EditorProps) {
   const { session, mode, saveAlbum, saveClass, error, clearError } = useAppStore()
   const course = kind === 'class' ? existing : undefined
+  const [editingPhotos, setEditingPhotos] = useState(false)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [file, setFile] = useState<File>()
@@ -44,6 +46,7 @@ export function ContentEditor({ kind, existing, onSaved, rowAction = false }: Ed
   return (
     <>
       <button className={rowAction ? 'row-action-button' : kind === 'class' && !existing ? 'primary-button' : 'subtle-button'} onClick={() => {
+        setEditingPhotos(false)
         setFile(undefined)
         setFileError('')
         clearError()
@@ -58,7 +61,12 @@ export function ContentEditor({ kind, existing, onSaved, rowAction = false }: Ed
             if (!saving) setOpen(false)
           }}
         >
-          <form className="form-grid" onSubmit={submit}>
+          {album && existing && mode === 'server' && <div className="segmented-control album-editor-switch" aria-label="앨범 수정 항목">
+            <button type="button" aria-pressed={!editingPhotos} className={!editingPhotos ? 'active' : ''} onClick={() => setEditingPhotos(false)}>앨범 정보</button>
+            <button type="button" disabled={saving} aria-pressed={editingPhotos} className={editingPhotos ? 'active' : ''} onClick={() => setEditingPhotos(true)}>사진 관리</button>
+          </div>}
+          {editingPhotos && existing && <AlbumPhotoManager albumId={existing.id} />}
+          <div hidden={editingPhotos}><form className="form-grid" onSubmit={submit}>
             <label>
               제목
               <input required defaultValue={existing?.title} name="title" maxLength={160} />
@@ -125,7 +133,7 @@ export function ContentEditor({ kind, existing, onSaved, rowAction = false }: Ed
               <button type="button" className="subtle-button" disabled={saving} onClick={() => setOpen(false)}>취소</button>
               <button className="primary-button" disabled={saving || Boolean(fileError)}>{saving ? '저장 중…' : '저장'}</button>
             </div>
-          </form>
+          </form></div>
         </Modal>
       )}
     </>

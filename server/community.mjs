@@ -85,10 +85,11 @@ export async function snapshot(db, user, path = '/app', compact = false) {
   if (section === 'admin') admin(user)
   const management = section === 'admin'
   const kind = { notices: 'notice', events: 'event', classes: 'class', gallery: 'album' }[sub]
-  const managementKind = { notices: 'notice', classes: 'class', albums: 'album' }[sub || 'notices']
+  const managementKind = { notices: 'notice', classes: 'class', albums: 'album', events: 'event' }[sub || 'notices']
   const managementPage = /^\d{1,6}$/.test(detail || '') ? Math.max(1,Number(detail)) : 1
   const kinds = home ? ['notice', 'event', 'class', 'album'] : management ? (managementKind ? [managementKind] : []) : kind ? [kind] : []
-  const postId = !management && detail && kind && /^[a-f0-9-]{36}$/.test(detail) ? detail : null
+  const detailId = management && sub === 'events' ? path.split('/')[4] : !management && kind ? detail : null
+  const postId = /^[a-f0-9-]{36}$/.test(detailId || '') ? detailId : null
   // Choose the four dashboard cards before loading attachments and counts.
   const eligible = `($3 or (${visibilitySQL})) and p.kind=any($4) and ($5::uuid is null or p.id=$5)`
   const localTime = "to_char(now() at time zone 'Asia/Seoul', 'YYYY-MM-DD HH24:MI:SS')"
@@ -118,7 +119,7 @@ export async function snapshot(db, user, path = '/app', compact = false) {
     case when $3 and p.kind='notice' and p.payload->>'requiresAck'='true' then (select count(*)::int from members t where t.status in ('active','alumni') and (p.cohort='' or t.cohort=p.cohort or t.role='super_admin') and (p.payload->>'target' is distinct from '관리자' or t.role='super_admin')) end as target_count
     from posts p join members m on m.id=p.author left join attachments a on a.post_id=p.id and a.ready left join interactions i on i.post_id=p.id and i.member_id=$1
     where p.id in (${feed}) order by p.created_at desc, p.id`,
-    [user.id, user.cohort, user.role === 'super_admin', kinds, postId, home, ...(management ? [(managementPage-1)*50] : [])],
+    [user.id, user.cohort, user.role === 'super_admin', kinds, postId, home, ...(management ? [postId ? 0 : (managementPage-1)*50] : [])],
   )).rows : []
   const group = (kind) =>
     (management ? posts.slice(0,50) : posts)

@@ -488,7 +488,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         notifications:previous.notifications.filter(n=>n.href!=='/app/'+key+'/'+id && n.href!=='/app/gallery?album='+id)}))
       return true
     },
-    deleteAlbumPhoto: async () => false,
+    deleteAlbumPhotos: async () => false,
     uploadPhotos: async (albumId, files, onProgress) => {
       if (!session || files.length === 0) return { uploaded: 0, failed: [] }
       let uploaded = 0

@@ -1,24 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Images } from 'lucide-react'
 import type { Album } from '../types'
 import { api } from '../lib/api'
 import { useAppStore } from '../store/context'
 import { ContentEditor } from './ContentEditor'
 import { AlbumPhoto } from './AlbumPhoto'
-import { useDialog } from './UI'
+import { AlbumPhotoManager, type AlbumPhotoEntry } from './AlbumPhotoManager'
+import { Modal, useDialog } from './UI'
 
-type Photo = { id: string; canDelete: boolean; authorName: string }
 
 export function AlbumDetail({ album, onClose }: { album: Album; onClose: () => void }) {
-  const { mode, deleteAlbumPhoto } = useAppStore()
+  const { mode } = useAppStore()
   const dialog = useDialog(true)
   const stage = useRef<HTMLDivElement>(null)
-  const [photos, setPhotos] = useState<Photo[]>([])
+  const [photos, setPhotos] = useState<AlbumPhotoEntry[]>([])
   const [loading, setLoading] = useState(mode === 'server')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [selected, setSelected] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const [managing, setManaging] = useState(false)
   const index = Math.min(selected, Math.max(photos.length - 1, 0))
   const photo = photos[index]
   useEffect(() => {
@@ -26,26 +27,17 @@ export function AlbumDetail({ album, onClose }: { album: Album; onClose: () => v
     let active = true
     setLoading(true)
     setError('')
-    api<Photo[]>('album?id=' + encodeURIComponent(album.id))
+    api<AlbumPhotoEntry[]>('album?id=' + encodeURIComponent(album.id))
       .then(rows => { if (active) setPhotos(rows) })
       .catch(() => { if (active) setError('사진을 불러오지 못했습니다.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [album.id, mode, retry])
+  }, [album.id, album.count, mode, retry])
   function selectPhoto(next: number) {
     setSelected(next)
     setExpanded(false)
     setError('')
     stage.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }
-  async function deletePhoto() {
-    if (!photo || !window.confirm('이 사진을 삭제할까요?')) return
-    if (!await deleteAlbumPhoto(photo.id)) {
-      setError('사진을 삭제하지 못했습니다. 다시 시도해 주세요.')
-      return
-    }
-    setPhotos(rows => rows.filter(row => row.id !== photo.id))
-    setExpanded(false)
   }
   const count = mode === 'local' || loading ? album.count : photos.length
   return <dialog ref={dialog} className="album-view" aria-labelledby="open-album-title"
@@ -79,8 +71,9 @@ export function AlbumDetail({ album, onClose }: { album: Album; onClose: () => v
       </button>)}</div>
     </section>}
     {album.description && <section className="album-description"><h3>앨범 소개</h3><p>{album.description}</p></section>}
-    {photo?.canDelete && <footer className="album-management">
-      <button className="text-button" onClick={deletePhoto}><Trash2 aria-hidden="true" />{index + 1}번째 사진 삭제</button>
+    {photos.some(item => item.canDelete) && <footer className="album-management">
+      <button className="subtle-button" onClick={() => setManaging(true)}><Images aria-hidden="true" />사진 관리</button>
     </footer>}
+    {managing && <Modal title="사진 관리" onClose={() => setManaging(false)}><AlbumPhotoManager albumId={album.id} /></Modal>}
   </dialog>
 }

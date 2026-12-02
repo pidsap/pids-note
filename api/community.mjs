@@ -15,7 +15,7 @@ import {
 } from '../server/db.mjs'
 import { change, directory, snapshot, visibilitySQL } from '../server/community.mjs'
 import { kakaoCallback, kakaoStart } from '../server/oauth.mjs'
-import { cleanReservations, deletePhoto, readPhoto } from '../server/media.mjs'
+import { cleanReservations, deleteAlbumPhotos, deletePhoto, readPhoto } from '../server/media.mjs'
 import { dispatch, pushAction } from '../server/push.mjs'
 
 export default async function handler(req, res) {
@@ -164,6 +164,7 @@ export default async function handler(req, res) {
           if (['submitEvent', 'notify', 'request'].includes(path))
             await rateLimit(db, path + ':' + u.id, 5, 600)
           if (['beginClassFile','classFilePart','finishClassFile'].includes(path)) return classUpload(db,u,path,b)
+          if (path === 'deleteAlbumPhotos') return deleteAlbumPhotos(db, u, b.album, b.ids)
           if (path === 'deletePhoto') return deletePhoto(db, u, b.id)
           if (['pushTest', 'pushCheck', 'subscribe', 'unsubscribe'].includes(path))
             return pushAction(db, u, path, b)

@@ -1,17 +1,19 @@
+import { AlbumUpload } from '../components/AlbumUpload'
+import EventsPage, { EventDetailPage } from './EventsPage'
 import { ContentEditor } from '../components/ContentEditor'
 import { staffLabel, audienceLabel } from '../lib/staffLabels'
 import { AudienceSelect } from '../components/AudienceSelect'
 import { api } from '../lib/api'
 import {useDirectory} from '../lib/useDirectory'
-import { BookOpen, CalendarDays, CheckCircle2, Image, Megaphone, Pencil, Plus, Search, UserCheck, UserRound, UserX, Trash2 } from 'lucide-react'
+import { CheckCircle2, Megaphone, Pencil, Plus, Search, UserCheck, UserRound, UserX, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useAppStore } from '../store/AppStore'
 import { Avatar, Modal, PageHeader, StatusBadge } from '../components/UI'
 import type { Album, ClassSession, Member, Notice } from '../types'
 
 const adminTabs = [
-  ['notices', '공지'], ['classes', '수업'], ['albums', '앨범'], ['members', '회원·권한 관리'],
+  ['notices', '공지'], ['classes', '수업·일정 관리'], ['albums', '사진앨범 관리'], ['events', '행사·경조사 관리'], ['members', '회원·권한 관리'],
 ] as const
 type AdminTab = typeof adminTabs[number][0]
 type DeleteTarget = { kind: 'notice'; item: Notice } | { kind: 'class'; item: ClassSession } | { kind: 'album'; item: Album }
@@ -33,7 +35,8 @@ export default function AdminPage() {
   const changeContentPage = (number: number) => setSearchParams({
     ...(tab !== 'notices' ? {tab} : {}), ...(number > 1 ? {page: String(number)} : {}),
   })
-  const showContentPager = mode === 'server' && tab !== 'members' && (contentPage > 1 || state.managementHasNext)
+  const eventId = tab === 'events' ? searchParams.get('event') : null
+  const showContentPager = !eventId && mode === 'server' && tab !== 'members' && (contentPage > 1 || state.managementHasNext)
   const currentCount = tab === 'notices' ? state.notices.length : tab === 'classes' ? state.classes.length : state.albums.length
   const [statusFilter, setStatusFilter] = useState('')
   const [memberQuery, setMemberQuery] = useState('')
@@ -160,11 +163,6 @@ export default function AdminPage() {
       <PageHeader
         title="교직원 메뉴"
       />
-      <nav className="admin-content-links" aria-label="콘텐츠 관리">
-        <Link className="subtle-button" to="/app/gallery"><Image aria-hidden="true" />사진앨범 관리</Link>
-        <Link className="subtle-button" to="/app/classes"><BookOpen aria-hidden="true" />수업·일정 관리</Link>
-        <Link className="subtle-button" to="/app/events"><CalendarDays aria-hidden="true" />행사·경조사 관리</Link>
-      </nav>
       <div className="segmented-control admin-main-switch" role="tablist" aria-label="관리 메뉴">
         {adminTabs.map(([key,label], index) => <button key={key} id={'admin-tab-' + key}
           role="tab" aria-selected={tab === key} aria-controls="admin-tab-panel" tabIndex={tab === key ? 0 : -1}
@@ -203,7 +201,10 @@ export default function AdminPage() {
       {(tab === 'classes' || tab === 'albums') && <section className="card management-panel notice-only-admin">
         <header className="management-heading">
           <div><h2>{tab === 'classes' ? '수업' : '앨범'}</h2><p>{showContentPager && '현재 페이지 '}{currentCount}개</p></div>
+          <div className="content-row-actions">
+          {tab === 'albums' && state.albums.some(album => !album.status || album.status === 'published') && <AlbumUpload albums={state.albums.filter(album => !album.status || album.status === 'published')} />}
           <ContentEditor key={tab} kind={tab === 'classes' ? 'class' : 'album'} />
+          </div>
         </header>
         <div className="management-list">
           {tab === 'classes' ? state.classes.map(course =>
@@ -229,6 +230,10 @@ export default function AdminPage() {
           {tab === 'classes' ? '등록된 수업이 없습니다.' : '등록된 앨범이 없습니다.'}
         </p>}
       </section>}
+
+      {tab === 'events' && (eventId
+        ? <EventDetailPage managedId={eventId} onBack={() => changeContentPage(contentPage)} />
+        : <EventsPage management />)}
 
       {showContentPager && <nav className="results-pager" aria-label="콘텐츠 목록 페이지">
         <button className="subtle-button" disabled={contentPage === 1} onClick={() => changeContentPage(contentPage - 1)}>이전</button>
