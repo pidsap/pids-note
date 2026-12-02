@@ -2690,7 +2690,7 @@ dialog.album-view {
 .album-register li + li { border-top: 1px solid var(--line); }
 .album-register-head, .album-register-row {
   display: grid;
-  grid-template-columns: 2.6rem minmax(0, 1fr) 4.4rem 3rem;
+  grid-template-columns: 2.6rem minmax(0, 1fr) 3rem;
   gap: .5rem;
   align-items: center;
   padding-inline: .5rem;
@@ -2713,25 +2713,22 @@ dialog.album-view {
 .album-register .album-title { font-size: var(--type-section); line-height: 1.35; word-break: keep-all; }
 .album-number, .album-count { font-variant-numeric: tabular-nums; }
 .album-number { color: var(--muted); }
-.album-number, .album-count, .album-audience { font-size: var(--type-caption); }
+.album-number, .album-count { font-size: var(--type-caption); }
 .album-register-head > :last-child, .album-count { text-align: right; }
-.album-field-label { display: none; }
 .album-view .photo-credit { margin: .75rem 0; font-size: var(--type-body); color: var(--muted); overflow-wrap: anywhere; }
 .photo-credit strong { color: var(--ink); }
 @container (max-width: 19.9rem) {
   .album-register-head { display: none; }
   .album-register-row {
     grid-template-columns: auto minmax(0,1fr) auto;
-    grid-template-areas: "number title title" ". audience count";
+    grid-template-areas: "number title title" ". count count";
     gap: .25rem .65rem; padding: .8rem .5rem;
   }
   .album-number { grid-area: number; align-self: start; }
   .album-number::after { content: "번"; }
   .album-title { grid-area: title; }
-  .album-audience { grid-area: audience; }
   .album-count { grid-area: count; }
   .album-count::before { content: "사진 "; }
-  .album-field-label { display: inline; }
 }
 .gallery-page .page-actions > button { padding-inline: .65rem; word-break: keep-all; }
 

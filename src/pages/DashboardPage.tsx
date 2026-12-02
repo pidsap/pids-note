@@ -69,9 +69,9 @@ export default function DashboardPage() {
 
       {latestAlbum && <section className="card dashboard-section dashboard-album">
         <SectionHeader title="최근 사진" action={<Link to="/app/gallery">전체보기 <ChevronRight /></Link>} />
-        <Link to="/app/gallery">
+        <Link to={`/app/gallery?album=${encodeURIComponent(latestAlbum.id)}`}>
           <span className="dashboard-icon"><Image aria-hidden="true" /></span>
-          <div><span>{latestAlbum.cohort}</span><strong>{latestAlbum.title}</strong><small>사진 {latestAlbum.count}장</small></div>
+          <div><strong>{latestAlbum.title}</strong><small>사진 {latestAlbum.count}장</small></div>
           <ChevronRight />
         </Link>
       </section>}
