@@ -211,7 +211,7 @@ test('카드 제목·본문·보조 글·버튼은 화면 간 같은 크기로 �
     ['/app/gallery', '.album-register-row .album-title', '--type-section'],
     ['/app/events', '.event-title-link h2', '--type-section'],
     ['/app/members', '.member-identity h2', '--type-section'],
-    ['/app/settings/profile', '.settings-panel h2', '--type-section'],
+    ['/app/settings/privacy', '.settings-panel h2', '--type-section'],
     ['/app/settings/profile', 'textarea[name=bio]', '--type-body'],
     ['/app/notifications', '.device-alert-panel p', '--type-body'],
     ['/app/notifications', '.notification-row small', '--type-caption'],
