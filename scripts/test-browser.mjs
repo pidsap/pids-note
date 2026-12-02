@@ -201,13 +201,6 @@ try {
         "insert into posts(kind,author,cohort,status,payload) values('event',$1,'','published',$2) returning id",
         [grantTarget,{title:'참석 색상 '+engine.name(),category:'문화',host:'검수',date:'2031-04-09',time:'10:00',place:'강의실',description:'행사 안내'}],
       ))
-      await page.goto(origin+'/admin?tab=events')
-      await page.getByRole('link',{name:'참석 색상 '+engine.name()}).click()
-      await page.reload()
-      await page.getByRole('heading',{name:'참석 색상 '+engine.name(),exact:true}).waitFor()
-      assert.equal(new URL(page.url()).pathname,'/admin')
-      await page.getByRole('button',{name:'행사 목록'}).click()
-      await page.getByRole('link',{name:'참석 색상 '+engine.name()}).waitFor()
       await page.goto(origin+'/app/events')
       const card = page.locator('.event-card').filter({hasText:'참석 색상 '+engine.name()})
       const initialAction = card.getByRole('button',{name:'참석 신청',exact:true})
@@ -230,6 +223,13 @@ try {
       await page.reload()
       await cancelled.waitFor()
       await page.waitForFunction(color => getComputedStyle(document.querySelector('.participation-button')).backgroundColor === color,before)
+      await page.goto(origin+'/admin?tab=events')
+      await page.getByRole('link',{name:'참석 색상 '+engine.name()}).click()
+      await page.reload()
+      await page.getByRole('heading',{name:'참석 색상 '+engine.name(),exact:true}).waitFor()
+      assert.equal(new URL(page.url()).pathname,'/admin')
+      await page.getByRole('button',{name:'행사 목록'}).click()
+      await page.getByRole('link',{name:'참석 색상 '+engine.name()}).waitFor()
       await transaction(async db => {
         for (const [title,start,end] of [['오후 달력 검수','15:00','16:00'],['오전 달력 검수','09:30','10:30']]) {
           await db.query("insert into posts(kind,author,cohort,status,payload) values('class',$1,'','scheduled',$2)",
@@ -406,9 +406,18 @@ try {
       const deletePhotos=page.getByRole('dialog',{name:'선택한 사진 삭제'})
       await deletePhotos.getByRole('button',{name:'취소'}).click()
       await albumEditor.getByRole('button',{name:'2장 삭제'}).click()
-      await page.route('**/api/deleteAlbumPhotos', r => r.fulfill({status:503,json:{error:'다시 시도해 주세요.'}}), {times:1})
+      await page.evaluate(() => {
+        const original = window.fetch.bind(window)
+        window.fetch = (input, init) => {
+          if (input !== '/api/deleteAlbumPhotos') return original(input, init)
+          window.fetch = original
+          return Promise.resolve(Response.json({error:'다시 시도해 주세요.'}, {status:503}))
+        }
+      })
       await deletePhotos.getByRole('button',{name:'삭제하기'}).click()
-      await deletePhotos.getByRole('alert').waitFor()
+      await deletePhotos.getByRole('alert').waitFor({timeout:5000}).catch(async reason => {
+        throw new Error(reason.message + ' ' + await page.locator('dialog[open]').allInnerTexts() + ' ' + faults.join(','))
+      })
       await deletePhotos.getByRole('button',{name:'삭제하기'}).click()
       await albumEditor.getByText('사진 2장을 삭제했습니다.').waitFor()
       await albumEditor.getByRole('button',{name:'닫기'}).click()
