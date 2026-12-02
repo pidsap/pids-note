@@ -574,7 +574,7 @@ try {
     await page.goto(origin+'/staff#'+invitation)
     await page.getByRole('button',{name:'교직원으로 전환하기'}).click()
     await page.waitForURL(origin+'/admin')
-    await page.getByRole('link',{name:'수업·일정 관리'}).click()
+    await page.getByRole('tab',{name:'수업·일정 관리'}).click()
     await page.getByRole('button',{name:'수업 등록'}).click()
     await page.getByRole('dialog',{name:'수업 등록'}).getByRole('button',{name:'취소'}).click()
     await page.goto(origin+'/app/members')
