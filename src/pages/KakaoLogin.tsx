@@ -13,19 +13,21 @@ export function KakaoLogin({ staff = false }: { staff?: boolean }) {
   const [saving, setSaving] = useState(false)
   const [inviteError, setInviteError] = useState('')
   const returning = staff && Boolean(session)
-  const [inviteReady, setInviteReady] = useState<boolean | null>(null)
+  const [inviteState, setInviteState] = useState<'loading' | 'valid' | 'invalid' | 'error'>('loading')
+  const [inviteAttempt, setInviteAttempt] = useState(0)
   useEffect(() => {
     if (!staff) return
+    setInviteState('loading')
     let active = true
     const invitation = window.location.hash.slice(1)
     api<{valid: boolean}>('staff-invite', invitation ? { invitation } : {}).then(result => {
       if (active) {
-        setInviteReady(result.valid)
+        setInviteState(result.valid ? 'valid' : 'invalid')
         if (result.valid && invitation) history.replaceState(history.state, '', location.pathname + location.search)
       }
-    }).catch(() => { if (active) setInviteReady(false) })
+    }).catch(() => { if (active) setInviteState('error') })
     return () => { active=false }
-  }, [staff, location.pathname, location.search, location.hash])
+  }, [staff, location.pathname, location.search, location.hash, inviteAttempt])
   async function acceptInvite() {
     if (saving) return
     setSaving(true)
@@ -84,7 +86,10 @@ export function KakaoLogin({ staff = false }: { staff?: boolean }) {
           </p>
 
           {!applying && loginIssue && <p className="access-error" role="alert">{loginIssue === 'unavailable' ? '이 계정은 현재 로그인할 수 없습니다.' : '로그인을 완료하지 못했습니다. 이 화면에서 카카오로 다시 로그인해 주세요.'}</p>}
-          {staff && (inviteReady === null || ((applying || returning) && !inviteReady)) ? <p role="status">{inviteReady === null ? '가입 링크를 확인하고 있습니다.' : '교직원에게 전달받은 가입 링크 전체를 열어 주세요.'}</p> : returning ? (
+          {staff && inviteState === 'error' ? <div>
+            <p className="access-error" role="alert">교직원 가입 링크를 확인하지 못했습니다. 연결 상태를 확인하고 다시 눌러 주세요.</p>
+            <button className="access-action" onClick={() => setInviteAttempt(value => value + 1)}>가입 링크 다시 확인</button>
+          </div> : staff && (inviteState === 'loading' || ((applying || returning) && inviteState === 'invalid')) ? <p role="status">{inviteState === 'loading' ? '가입 링크를 확인하고 있습니다.' : '교직원에게 전달받은 가입 링크 전체를 열어 주세요.'}</p> : returning ? (
             <>
               {inviteError && <p className="access-error" role="alert">{inviteError}</p>}
               <button className="access-action" disabled={saving} onClick={acceptInvite}>

@@ -218,7 +218,7 @@ export default function AdminPage() {
             </article>) : state.albums.map(album =>
             <article key={album.id} className="management-item">
               <strong className="management-item-title">{album.title}</strong>
-              <p className="management-item-meta">{audienceLabel(album.cohort)} · 사진 {album.count}장</p>
+              <p className="management-item-meta">사진 {album.count}장</p>
               <div className="content-row-actions">
                 <ContentEditor kind="album" existing={album} rowAction onSaved={() => setMessage('앨범 변경사항을 저장했습니다.')} />
                 {deleteButton({kind:'album',item:album})}
