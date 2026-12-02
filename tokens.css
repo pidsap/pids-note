@@ -1,0 +1,44 @@
+@font-face {
+  font-family: 'Wonwoo UI Sans';
+  src: url('/src/assets/fonts/wonwoo-ui.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Shared surfaces, type and controls for the mobile member handbook. */
+:root {
+  --color-brand: #7c0019;
+  --color-brand-dark: #520616;
+  --color-rose: #f7e9eb;
+  --color-page: #f5f4f0;
+  --color-paper: #fff;
+  --color-inset: #f2f1ed;
+  --color-rule: #dedcd5;
+  --color-ink: #241f20;
+  --color-secondary: #615b58;
+  --color-night: #291b20;
+  --color-focus: #8d2144;
+  --font-ui: 'Wonwoo UI Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  --type-title: 2rem;
+  --type-section: 1.375rem;
+  --type-body: 1.1875rem;
+  --type-action: 1.125rem;
+  --type-caption: 1rem;
+  --weight-label: 600;
+  --weight-heading: 700;
+  --tracking-heading: -.025em;
+  --leading-title: 1.32;
+  --leading-copy: 1.65;
+  --control-radius: 8px;
+  --panel-radius: 12px;
+  --field-line: #958c89;
+  --color-placeholder: #706965;
+  --color-error: #8e1929;
+  --kakao-yellow: #fee500;
+  --kakao-yellow-hover: #f5dc00;
+  --kakao-ink: #191600;
+  --text-detail-label: 1.125rem;
+  --text-detail-value: 1.5rem;
+  --space-gutter: clamp(16px, 5vw, 22px);
+  --touch-target: 44px;
+}

@@ -1,0 +1,104 @@
+name: CI and deployment
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and size
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check public source for credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --location --silent --show-error --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$archive"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" dir --redact --no-banner .
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:size
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm install --global vercel@67.0.0
+      - run: npm run test:package
+
+  browser:
+    name: Browser and database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y postgresql postgresql-client libpq-dev
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: npm run test:ui
+      - run: npm run test:browser
+
+  production:
+    name: Vercel production
+    needs: [build, browser]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_PRODUCTION_DEPLOY == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: vercel-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global vercel@67.0.0
+      - name: Stage, verify and promote the tested revision
+        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${VERCEL_ORG_ID:?Missing team ID}" "${VERCEL_PROJECT_ID:?Missing project ID}" "${VERCEL_TOKEN:?Missing deploy token}"
+          is_current_main() {
+            local head_sha
+            head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) || exit 1
+            [[ "$head_sha" == "$GITHUB_SHA" ]]
+          }
+          if ! is_current_main; then echo "Superseded before build"; exit 0; fi
+          result="$RUNNER_TEMP/deployment.json"
+          vercel deploy --yes --prod --skip-domain --build-env RELEASE_PREFLIGHT=live --json --token="$VERCEL_TOKEN" > "$result"
+          candidate=$(jq -er '(.deployment // .) | select(.readyState == "READY" and .target == "production") | .url' "$result")
+          node scripts/release-smoke.mjs "$candidate"
+          if ! is_current_main; then echo "Superseded before promotion"; exit 0; fi
+          vercel promote "$candidate" --yes --token="$VERCEL_TOKEN"

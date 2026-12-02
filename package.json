@@ -1,0 +1,61 @@
+{
+  "name": "ku-executive-community",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --config vite.config.ts",
+    "build": "tsc -b && vite build --config vite.config.ts",
+    "preview": "vite preview --host 127.0.0.1 --config vite.config.ts",
+    "test": "vitest run --config vite.config.ts",
+    "test:watch": "vitest --config vite.config.ts",
+    "test:all": "npm test && npm run build && npm run test:ui && npm run test:integration",
+    "vapid:generate": "node scripts/generate-vapid.mjs",
+    "test:ui": "playwright test",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "dev:server": "node --env-file-if-exists=.env.local scripts/dev.mjs",
+    "dev:demo": "VITE_DATA_MODE=local npm run dev",
+    "build:vercel": "node scripts/preflight.mjs --release && npm run build && npm run check:size",
+    "test:api": "node --env-file-if-exists=.env.local scripts/test-api.mjs",
+    "test:push": "node --env-file-if-exists=.env.local scripts/test-push.mjs",
+    "admin:bootstrap": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.mjs",
+    "attach:pdf": "node --env-file-if-exists=.env.local scripts/attach-pdf.mjs",
+    "test:integration": "bash scripts/test-local.sh",
+    "test:push:chrome": "bash scripts/test-local.sh --push",
+    "test:push:android": "bash scripts/test-local.sh --android",
+    "preflight:live": "node --env-file-if-exists=.env.local scripts/preflight-live.mjs",
+    "test:browser": "bash scripts/test-local.sh --browser",
+    "test:package": "bash scripts/test-package.sh",
+    "check:size": "node scripts/check-size.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.4.0",
+    "date-fns": "4.4.0",
+    "heic-to": "1.6.7",
+    "lucide-react": "1.32.0",
+    "pg": "8.23.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-router-dom": "7.18.7",
+    "sharp": "0.35.6",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.2",
+    "@types/node": "24.19.4",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react": "6.0.5",
+    "es-module-lexer": "2.3.2",
+    "jsdom": "27.0.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}
