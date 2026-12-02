@@ -32,7 +32,7 @@ Node.js 24에서 `npm ci`를 실행합니다. 화면만 확인할 때는 `npm ru
 | 기관 저장소 설정 | 등록할 값 |
 | --- | --- |
 | Repository variable | `ENABLE_PRODUCTION_DEPLOY=true`를 등록하면 검사를 통과한 `main`의 운영 배포를 활성화합니다. |
-| `production` environment variables | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`에 기관 팀과 프로젝트 ID를 지정합니다. |
+| `production` environment variables | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, 운영 주소 `PRODUCTION_ORIGIN`에 기관 팀과 프로젝트 ID를 지정합니다. |
 | `production` environment secrets | 기관 팀 배포 토큰 `VERCEL_TOKEN`. 후보 URL에 Deployment Protection을 적용했다면 해당 프로젝트의 `VERCEL_AUTOMATION_BYPASS_SECRET`도 등록합니다. |
 | Vercel Production 환경 | 위의 배포 전 설정 순서에 따라 기관 DB 일반 역할, 비공개 Blob, 카카오와 푸시 환경변수를 설정합니다. |
 

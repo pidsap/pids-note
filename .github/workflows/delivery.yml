@@ -85,6 +85,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          PRODUCTION_ORIGIN: ${{ vars.PRODUCTION_ORIGIN }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
@@ -101,4 +102,6 @@ jobs:
           candidate=$(jq -er '(.deployment // .) | select(.readyState == "READY" and .target == "production") | .url' "$result")
           node scripts/release-smoke.mjs "$candidate"
           if ! is_current_main; then echo "Superseded before promotion"; exit 0; fi
-          vercel promote "$candidate" --yes --token="$VERCEL_TOKEN"
+          id=$(jq -er '(.deployment // .).id' "$result")
+          node scripts/promote-release.mjs "$id"
+          VERCEL_AUTOMATION_BYPASS_SECRET= node scripts/release-smoke.mjs "$PRODUCTION_ORIGIN"
