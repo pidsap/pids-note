@@ -450,9 +450,13 @@ try {
     }
     await page.goto(origin+'/admin')
     await page.waitForURL(origin+'/app')
-    await page.route('**/api/view?path=*',r=>r.fulfill({status:503,json:{error:'잠시 후 다시 시도해 주세요.'}}),{times:1})
+    const privacyView = url => url.pathname === '/api/view' && url.searchParams.get('path') === '/app/settings/privacy'
+    await page.route(privacyView, route => route.fulfill({status:503,json:{error:'잠시 후 다시 시도해 주세요.'}}))
     await page.goto(origin+'/app/settings/privacy')
-    await page.getByRole('button',{name:'다시 시도',exact:true}).click()
+    const retry = page.getByRole('button',{name:'다시 시도',exact:true})
+    await retry.waitFor()
+    await page.unroute(privacyView)
+    await retry.click()
     assert.equal(new URL(page.url()).pathname,'/app/settings/privacy')
     await page.getByLabel('소속과 직책 공개 범위').selectOption('hidden')
     await page.getByRole('button',{name:'저장',exact:true}).click()
