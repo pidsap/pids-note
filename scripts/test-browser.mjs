@@ -39,11 +39,19 @@ try {
         isMobile: true,
         hasTouch: true,
       })
-      const signedOutContext = await browser.newContext()
+      const signedOutContext = await browser.newContext({serviceWorkers:'block'})
       const entryPage = await signedOutContext.newPage()
       await entryPage.goto(origin + '/admin?write=1')
       await entryPage.waitForURL(origin + '/auth/login')
       await entryPage.getByRole('link', { name: '카카오로 로그인' }).waitFor()
+      const legalChunk = '**/assets/LegalPage-*.js'
+      await signedOutContext.route(legalChunk,route=>route.abort('failed'))
+      await entryPage.goto(origin+'/legal/terms')
+      await entryPage.getByRole('heading',{name:'화면을 열지 못했습니다'}).waitFor()
+      await signedOutContext.unroute(legalChunk)
+      await entryPage.getByRole('button',{name:'화면 다시 열기'}).click()
+      await entryPage.getByRole('heading',{name:'서비스 이용약관',exact:true}).waitFor()
+      assert.equal(new URL(entryPage.url()).pathname,'/legal/terms')
       await signedOutContext.close()
       const page = await context.newPage()
       const diagnostics = []
